@@ -38,10 +38,15 @@ on:
 permissions:
   contents: read # Check out org-tools/dtc-pipeline scripts
 
+concurrency:
+  group: dtc-pipeline
+  cancel-in-progress: false
+
 jobs:
   dtc-pipeline:
     name: Run DTC Pipeline
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read # Check out org-tools/dtc-pipeline scripts
     steps:
@@ -56,10 +61,25 @@ jobs:
           python-version: "3.12"
           enable-cache: "false"
 
+      - name: Generate GitHub App Token
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ucp
+          permission-contents: read
+          permission-issues: write
+          permission-pull-requests: write
+          permission-members: read
+          permission-metadata: read
+          permission-organization-projects: write
+
       - name: Sync milestoned items to Project
         if: (github.event_name == 'schedule' && github.event.schedule == '*/15 * * * *') || github.event_name == 'repository_dispatch' || inputs.mode == 'sync-milestoned'
         env:
-          ORG_TRIAGE_TOKEN: ${{ secrets.ORG_TRIAGE_TOKEN }}
+          ORG_TRIAGE_TOKEN: ${{ steps.app-token.outputs.token }}
           DTC_PROJECT_ID: ${{ vars.DTC_PROJECT_ID }}
           ORG_NAME: ${{ github.repository_owner }}
         run: uv run --frozen python org-tools/dtc-pipeline/scripts/dtc_pipeline.py sync-milestoned --org "$ORG_NAME" --repo ucp --apply
@@ -67,14 +87,14 @@ jobs:
       - name: Sync Next DTC Agenda assignees and General Track
         if: (github.event_name == 'schedule' && github.event.schedule == '*/15 * * * *') || github.event_name == 'repository_dispatch' || inputs.mode == 'sync-agenda-assignees'
         env:
-          ORG_TRIAGE_TOKEN: ${{ secrets.ORG_TRIAGE_TOKEN }}
+          ORG_TRIAGE_TOKEN: ${{ steps.app-token.outputs.token }}
           DTC_PROJECT_ID: ${{ vars.DTC_PROJECT_ID }}
         run: uv run --frozen python org-tools/dtc-pipeline/scripts/dtc_pipeline.py sync-agenda-assignees --apply
 
       - name: Run Community Spotlight scan
         if: (github.event_name == 'schedule' && github.event.schedule == '0 6 * * *') || inputs.mode == 'scan-spotlight'
         env:
-          ORG_TRIAGE_TOKEN: ${{ secrets.ORG_TRIAGE_TOKEN }}
+          ORG_TRIAGE_TOKEN: ${{ steps.app-token.outputs.token }}
           DTC_PROJECT_ID: ${{ vars.DTC_PROJECT_ID }}
           ORG_NAME: ${{ github.repository_owner }}
         run: uv run --frozen python org-tools/dtc-pipeline/scripts/dtc_pipeline.py scan-spotlight --org "$ORG_NAME" --repo ucp --apply

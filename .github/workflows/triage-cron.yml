@@ -12,10 +12,11 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 
-# This workflow automates PR triage by applying the 'status:needs-triage' label.
-# It requires a GitHub Secret named `ORG_TRIAGE_TOKEN` with:
-#   - Read access to the organization's repositories (to search PRs).
-#   - Write access to the repositories (to apply labels).
+# This workflow automates PR triage by applying status labels (e.g.,
+# 'status:needs-triage', 'status:stale', 'status:stale-review', and
+# 'status:under-review' recovery).
+# It authenticates as the org-owned `ucp-automation` GitHub App via org secrets
+# `APP_ID` and `APP_PRIVATE_KEY` (minting a short-lived installation token).
 #
 name: Central Triage Cron
 
@@ -36,26 +37,55 @@ on:
         required: false
         default: false
 
+permissions: {}
+
+concurrency:
+  group: triage-cron
+  cancel-in-progress: false
+
 jobs:
   triage:
+    name: Triage Open PRs
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # Check out central triage scripts
     env:
       # Comma-separated list of repositories to triage by default when running on a schedule (cron).
       # Edit this list to configure which repositories are triaged automatically.
       DEFAULT_REPOS: "python-sdk, js-sdk, conformance, samples, ucp-schema, ucp"
     steps:
       - name: Check out central triage scripts
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v8.1.0
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          enable-cache: "false"
+
+      - name: Generate GitHub App Token
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.inputs.repos || env.DEFAULT_REPOS }}
+          permission-issues: write
+          permission-pull-requests: write
+          permission-members: read
+          permission-metadata: read
 
       - name: Run Triage Labeling
         env:
-          ORG_TRIAGE_TOKEN: ${{ secrets.ORG_TRIAGE_TOKEN }}
+          ORG_TRIAGE_TOKEN: ${{ steps.app-token.outputs.token }}
+          ORG_OWNER: ${{ github.repository_owner }}
+          REPOS: ${{ github.event.inputs.repos || env.DEFAULT_REPOS }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_APPLY: ${{ github.event.inputs.apply }}
         run: |
-          REPOS="${{ github.event.inputs.repos || env.DEFAULT_REPOS }}"
-
           if [ -z "$REPOS" ]; then
             echo "::error::No repositories specified for triage. Please configure DEFAULT_REPOS in the workflow or provide them via the manual trigger input."
             exit 1
@@ -63,12 +93,12 @@ jobs:
 
           APPLY_FLAG=""
           # Automatically apply changes on scheduled runs, or if explicitly requested in a manual run.
-          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event.inputs.apply }}" = "true" ]; then
+          if [ "$EVENT_NAME" = "schedule" ] || [ "$INPUT_APPLY" = "true" ]; then
             APPLY_FLAG="--apply"
           fi
 
           # Run using uv
           uv run org-tools/triage/scripts/triage_cli.py \
-            --org "${{ github.repository_owner }}" \
+            --org "$ORG_OWNER" \
             --repos "$REPOS" \
             $APPLY_FLAG

@@ -253,20 +253,19 @@ jobs:
       DEFAULT_REPOS: "repo-a,repo-b"
 ```
 
-The workflow requires a GitHub Secret named `ORG_TRIAGE_TOKEN` containing a GitHub token with:
-
-1. Read access to the organization's repositories (to search and fetch PRs).
-2. Write access to the repositories' labels (to apply the triage label).
+The workflow authenticates as the organization-owned `ucp-automation` GitHub App (`ucp-automation[bot]`) via `actions/create-github-app-token`, using organization Actions secrets `APP_ID` and `APP_PRIVATE_KEY` to mint a short-lived installation token scoped to the target repositories.
 
 ### Token Permissions
 
-For `ORG_TRIAGE_TOKEN`, you should generate a **Fine-Grained Personal Access Token (PAT)** with the following configuration:
+The GitHub App installation token is requested with least-privilege permissions:
 
-- **Repository Selection**: Select **Only select repositories** and add the target repositories you want the triage tool to monitor.
+- **Repository Selection**: Scoped per run to `repos` (or `DEFAULT_REPOS`).
 - **Repository Permissions**:
-  - `Pull requests`: **Read and Write** (required to fetch PRs and apply labels).
-  - `Issues`: **Read and Write** (required to manage labels).
+  - `Pull requests`: **Read and Write** (required to fetch PRs and apply/remove labels).
+  - `Issues`: **Read and Write** (required to search PRs and manage labels).
   - `Metadata`: **Read-only** (mandatory base permission).
+- **Organization Permissions**:
+  - `Members`: **Read-only** (required to verify reviewer org membership for `status:stale-review` recovery).
 
 ---
 

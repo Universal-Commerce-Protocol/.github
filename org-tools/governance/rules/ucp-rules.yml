@@ -47,6 +47,7 @@ rules:
     patterns:
       - ".github/**"
       - "scripts/**"
+      - "reference/**"
       - "generated/**"
       - "hooks.py"
       - "main.py"

@@ -480,6 +480,33 @@ class TestGovernanceConfigValidator(unittest.TestCase):
             self.assertEqual(file_reqs[0].min_team, Team("devops-maintainers", 1))
             self.assertEqual(file_reqs[0].min_approvals, 2)
 
+    def test_ucp_rules_reference_directory_glob(self):
+        """Reference files use tooling approvals without changing source or fallback rules."""
+        rules_path = Path(__file__).resolve().parent.parent / "rules" / "ucp-rules.yml"
+        config = GovernanceConfigParser().parse_file(str(rules_path))
+        reference_files = [
+            "reference/README.md",
+            "reference/check.py",
+            "reference/future/nested/example.py",
+        ]
+        reqs = config.get_applicable_requirements(reference_files)
+        for filename, file_reqs in reqs.items():
+            self.assertEqual(
+                len(file_reqs), 1, f"Unexpected requirements for {filename}"
+            )
+            self.assertEqual(file_reqs[0].min_team, Team("devops-maintainers", 1))
+            self.assertEqual(file_reqs[0].min_approvals, 2)
+
+        controls = config.get_applicable_requirements(
+            ["source/schemas/ucp.json", "unclassified/example.py"]
+        )
+        for filename, file_reqs in controls.items():
+            self.assertEqual(
+                len(file_reqs), 1, f"Unexpected requirements for {filename}"
+            )
+            self.assertEqual(file_reqs[0].min_team, Team("governance-council", 4))
+            self.assertEqual(file_reqs[0].min_approvals, 2)
+
     def test_conformance_rules_suite_directory_globs(self):
         """Test that RFC #520 suite directories match infra_and_tooling, not fallback."""
         rules_path = (

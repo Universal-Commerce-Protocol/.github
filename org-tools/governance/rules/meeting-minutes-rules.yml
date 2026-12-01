@@ -64,10 +64,14 @@ rules:
   # ---------------------------------------------------------
   - name: "infra_and_tooling"
     patterns:
+      - ".agents/**"
+      - ".claude/**"
       - ".codespellignore"
       - ".github/**"
       - ".gitignore"
       - ".pre-commit-config.yaml"
+      - "AGENT*.md"
+      - "CLAUDE.md"
       - "README.md"
       - "CONTRIBUTING.md"
       - "SECURITY.md"

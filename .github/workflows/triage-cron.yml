@@ -32,7 +32,7 @@ on:
         required: false
         default: ""
       apply:
-        description: "Actually apply the 'status:needs-triage' label (manual runs only; scheduled cron runs always apply labels)"
+        description: "Actually apply triage status labels (manual runs only; scheduled cron runs always apply labels)"
         type: boolean
         required: false
         default: false
@@ -46,6 +46,7 @@ concurrency:
 jobs:
   triage:
     name: Triage Open PRs
+    if: github.repository == 'Universal-Commerce-Protocol/.github'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

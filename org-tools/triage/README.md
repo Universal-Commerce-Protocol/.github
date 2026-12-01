@@ -233,7 +233,7 @@ The workflow behaves differently depending on how it is triggered:
 1. **Scheduled Runs (Cron)**:
    - **Trigger**: Automatically runs every hour at minute 37.
    - **Repositories**: Evaluates the repositories specified in the `DEFAULT_REPOS` environment variable defined in the workflow file.
-   - **Action**: Automatically runs with the `--apply` flag to apply the `status:needs-triage` label to eligible PRs.
+   - **Action**: Automatically runs with the `--apply` flag to apply triage status labels to eligible PRs.
 
 2. **Manual Runs (Workflow Dispatch)**:
    - **Trigger**: Triggered manually via the GitHub Actions tab.

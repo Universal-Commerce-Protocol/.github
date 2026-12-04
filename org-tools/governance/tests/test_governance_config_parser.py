@@ -507,6 +507,46 @@ class TestGovernanceConfigValidator(unittest.TestCase):
             self.assertEqual(file_reqs[0].min_team, Team("governance-council", 4))
             self.assertEqual(file_reqs[0].min_approvals, 2)
 
+    def test_meeting_minutes_rules_agent_skill_globs(self):
+        """Agent guidance and skill files match infra_and_tooling instead of fallback."""
+        rules_path = (
+            Path(__file__).resolve().parent.parent
+            / "rules"
+            / "meeting-minutes-rules.yml"
+        )
+        config = GovernanceConfigParser().parse_file(str(rules_path))
+        agent_files = [
+            "AGENTS.md",
+            "CLAUDE.md",
+            ".agents/skills/ucp-meeting-minutes/SKILL.md",
+            ".agents/skills/ucp-meeting-minutes/references/tc.md",
+            ".agents/skills/ucp-meeting-minutes/references/dwg.md",
+            ".claude/skills/ucp-meeting-minutes",
+        ]
+        reqs = config.get_applicable_requirements(agent_files)
+        self.assertEqual(set(reqs), set(agent_files))
+        for filename, file_reqs in reqs.items():
+            self.assertEqual(
+                len(file_reqs), 1, f"Unexpected requirements for {filename}"
+            )
+            self.assertEqual(file_reqs[0].min_team, Team("devops-maintainers", 1))
+            self.assertEqual(file_reqs[0].min_approvals, 1)
+
+        controls = config.get_applicable_requirements(
+            ["tc/shopping/2026/2026-11-13.md", "unclassified/example.md"]
+        )
+        expected_teams = {
+            "tc/shopping/2026/2026-11-13.md": Team("shopping-tech-council", 3),
+            "unclassified/example.md": Team("governance-council", 4),
+        }
+        self.assertEqual(set(controls), set(expected_teams))
+        for filename, file_reqs in controls.items():
+            self.assertEqual(
+                len(file_reqs), 1, f"Unexpected requirements for {filename}"
+            )
+            self.assertEqual(file_reqs[0].min_team, expected_teams[filename])
+            self.assertEqual(file_reqs[0].min_approvals, 1)
+
     def test_conformance_rules_suite_directory_globs(self):
         """Test that RFC #520 suite directories match infra_and_tooling, not fallback."""
         rules_path = (

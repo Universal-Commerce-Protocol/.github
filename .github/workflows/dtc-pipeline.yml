@@ -16,7 +16,7 @@ name: DTC Review Pipeline
 
 on:
   schedule:
-    # Sync milestoned items, Next DTC Agenda assignees, and General Track field every 15 minutes
+    # Sync area-labeled/milestoned items, Next DTC Agenda assignees, and General Track every 15 minutes
     - cron: "*/15 * * * *"
     # Refresh Community Spotlight scores and pool daily at 06:00 UTC
     - cron: "0 6 * * *"
@@ -26,17 +26,16 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Command to execute (sync-agenda-assignees, sync-milestoned, or scan-spotlight)"
+        description: "Command to execute (sync-agenda-assignees, sync-items, or scan-spotlight)"
         required: false
         type: choice
         options:
           - sync-agenda-assignees
-          - sync-milestoned
+          - sync-items
           - scan-spotlight
         default: "sync-agenda-assignees"
 
-permissions:
-  contents: read # Check out org-tools/dtc-pipeline scripts
+permissions: {}
 
 concurrency:
   group: dtc-pipeline
@@ -45,6 +44,7 @@ concurrency:
 jobs:
   dtc-pipeline:
     name: Run DTC Pipeline
+    if: github.repository == 'Universal-Commerce-Protocol/.github'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -76,13 +76,13 @@ jobs:
           permission-metadata: read
           permission-organization-projects: write
 
-      - name: Sync milestoned items to Project
-        if: (github.event_name == 'schedule' && github.event.schedule == '*/15 * * * *') || github.event_name == 'repository_dispatch' || inputs.mode == 'sync-milestoned'
+      - name: Sync area-labeled and milestoned items to Project
+        if: (github.event_name == 'schedule' && github.event.schedule == '*/15 * * * *') || github.event_name == 'repository_dispatch' || inputs.mode == 'sync-items'
         env:
           ORG_TRIAGE_TOKEN: ${{ steps.app-token.outputs.token }}
           DTC_PROJECT_ID: ${{ vars.DTC_PROJECT_ID }}
           ORG_NAME: ${{ github.repository_owner }}
-        run: uv run --frozen python org-tools/dtc-pipeline/scripts/dtc_pipeline.py sync-milestoned --org "$ORG_NAME" --repo ucp --apply
+        run: uv run --frozen python org-tools/dtc-pipeline/scripts/dtc_pipeline.py sync-items --org "$ORG_NAME" --repo ucp --apply
 
       - name: Sync Next DTC Agenda assignees and General Track
         if: (github.event_name == 'schedule' && github.event.schedule == '*/15 * * * *') || github.event_name == 'repository_dispatch' || inputs.mode == 'sync-agenda-assignees'

@@ -46,6 +46,7 @@ DOMAIN_LABELS = frozenset(
         "area:common",
     }
 )
+AUTO_ADD_LABEL_FILTER = "label:" + ",".join(sorted(DOMAIN_LABELS))
 VERTICAL_DOMAIN_LABELS = frozenset(
     {
         "area:shopping",
@@ -142,7 +143,6 @@ PROPOSAL_LABELS = frozenset(
         "enhancement-proposal",
         "enhancement",
         "rfc",
-        "gov:tc-meeting",
     }
 )
 EXCLUDED_ISSUE_LABELS = frozenset({"bug", "question"})
@@ -154,7 +154,7 @@ PROJECT_STATUS_OPTIONS = (
     (
         "Triage / Unscheduled",
         "GRAY",
-        "Tagged gov:tc-meeting or community-spotlight; raw nomination awaiting triage.",
+        "Auto-added via area:* label or release milestone; awaiting DTC triage.",
     ),
     (
         "Next DTC Agenda",
@@ -164,7 +164,7 @@ PROJECT_STATUS_OPTIONS = (
     (
         "Approved",
         "GREEN",
-        "Approved by DTC; gov:tc-meeting removed and circle-back comment posted once meeting-minutes merges.",
+        "Approved by DTC; circle-back comment posted once meeting-minutes merges.",
     ),
     (
         "Follow-up / Revisions",
@@ -187,7 +187,7 @@ PROJECT_TRACK_OPTIONS = (
     (
         "General Track",
         "BLUE",
-        "DTC or Maintainer nominated item for synchronous discussion.",
+        "Default track for domain-triaged and milestoned items.",
     ),
     (
         "Community Spotlight",

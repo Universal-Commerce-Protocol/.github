@@ -230,11 +230,11 @@ def evaluate_gate2_scope(candidate: ContributionCandidate) -> tuple[bool, list[s
     labels_lower = {lbl.lower() for lbl in candidate.labels}
 
     if candidate.is_pr:
-        if "gov:needs-tc-review" in labels_lower or "gov:tc-meeting" in labels_lower:
+        if "gov:needs-tc-review" in labels_lower:
             return (True, [])
         return (
             False,
-            ["PR does not carry 'gov:needs-tc-review' or 'gov:tc-meeting'."],
+            ["PR does not carry 'gov:needs-tc-review'."],
         )
 
     if labels_lower & EXCLUDED_ISSUE_LABELS:

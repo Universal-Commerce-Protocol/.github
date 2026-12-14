@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 from .config import (  # noqa: F401
+    AUTO_ADD_LABEL_FILTER,
     CIRCLE_BACK_MARKER_RE,
     DEFAULT_EXCLUDED_COMPANIES,
     DEFAULT_MAINTAINERS_PATH,

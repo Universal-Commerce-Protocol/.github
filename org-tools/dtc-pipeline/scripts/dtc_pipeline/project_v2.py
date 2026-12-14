@@ -22,10 +22,12 @@ import urllib.error
 import urllib.request
 
 from .config import (
+    AUTO_ADD_LABEL_FILTER,
     DEFAULT_MAINTAINERS_PATH,
     DEFAULT_ORG,
     DEFAULT_PROJECT_TITLE,
     DEFAULT_REPO,
+    DOMAIN_LABELS,
     PROJECT_STATUS_OPTIONS,
     PROJECT_TRACK_OPTIONS,
     PROJECT_VERTICAL_DOMAINS,
@@ -645,7 +647,8 @@ class GitHubProjectV2Manager:
         for pid in project_ids or []:
             fields: dict[str, str] = {}
             options: dict[str, dict[str, str]] = {}
-            existing_items: dict[int, dict] = {}
+            existing_by_id: dict[str, dict] = {}
+            existing_by_num: dict[int, dict] = {}
             cursor: str | None = None
             while True:
                 proj_data = self.graphql(
@@ -667,6 +670,7 @@ class GitHubProjectV2Manager:
                             pageInfo { hasNextPage endCursor }
                             nodes {
                               id
+                              isArchived
                               content {
                                 ... on Issue { id number }
                                 ... on PullRequest { id number }
@@ -700,9 +704,13 @@ class GitHubProjectV2Manager:
                             }
                 items_conn = pnode.get("items") or {}
                 for inode in items_conn.get("nodes") or []:
-                    c = (inode or {}).get("content") or {}
+                    if not inode:
+                        continue
+                    c = inode.get("content") or {}
+                    if c.get("id"):
+                        existing_by_id[c["id"]] = inode
                     if c.get("number") is not None:
-                        existing_items[c["number"]] = inode
+                        existing_by_num[c["number"]] = inode
                 page_info = items_conn.get("pageInfo") or {}
                 if not page_info.get("hasNextPage"):
                     break
@@ -711,18 +719,23 @@ class GitHubProjectV2Manager:
             for cand, _geval, score in scan_result.get("eligible") or []:
                 if not cand.node_id:
                     continue
-                inode = existing_items.get(cand.number)
+                inode = existing_by_id.get(cand.node_id) or existing_by_num.get(
+                    cand.number
+                )
+                if inode and inode.get("isArchived"):
+                    continue
                 item_id = inode["id"] if inode else None
                 curr_status = ((inode or {}).get("statusVal") or {}).get("name")
                 curr_track = ((inode or {}).get("trackVal") or {}).get("name")
                 curr_score = ((inode or {}).get("scoreVal") or {}).get("number")
-                cand_labels_lower = {lbl.lower() for lbl in cand.labels}
-                target_track = (
-                    "General Track"
-                    if curr_track == "General Track"
-                    or "gov:tc-meeting" in cand_labels_lower
-                    else "Community Spotlight"
-                )
+                if curr_track == "Community Spotlight":
+                    target_track = "Community Spotlight"
+                elif cand.milestone_title or (
+                    curr_status and curr_status != "Triage / Unscheduled"
+                ):
+                    target_track = "General Track"
+                else:
+                    target_track = "Community Spotlight"
 
                 if apply:
                     if not item_id:
@@ -844,7 +857,7 @@ class GitHubProjectV2Manager:
         project_id: str,
         apply: bool = False,
     ) -> dict[str, list[dict]]:
-        """Auto-assigns TC movers on `Next DTC Agenda` and stamps `General Track` on `gov:tc-meeting` items."""
+        """Auto-assigns TC movers on `Next DTC Agenda` and stamps `General Track` on open items with unset Track."""
         items: list[dict] = []
         track_field_id: str | None = None
         general_track_opt_id: str | None = None
@@ -868,6 +881,7 @@ class GitHubProjectV2Manager:
                         pageInfo { hasNextPage endCursor }
                         nodes {
                           id
+                          isArchived
                           content {
                             __typename
                             ... on Issue {
@@ -875,7 +889,6 @@ class GitHubProjectV2Manager:
                               number
                               title
                               state
-                              labels(first: 20) { nodes { name } }
                               assignees(first: 20) { nodes { login } }
                               timelineItems(last: 10, itemTypes: [PROJECT_V2_ITEM_STATUS_CHANGED_EVENT]) {
                                 nodes {
@@ -897,7 +910,6 @@ class GitHubProjectV2Manager:
                               number
                               title
                               state
-                              labels(first: 20) { nodes { name } }
                               assignees(first: 20) { nodes { login } }
                               timelineItems(last: 10, itemTypes: [PROJECT_V2_ITEM_STATUS_CHANGED_EVENT]) {
                                 nodes {
@@ -958,23 +970,19 @@ class GitHubProjectV2Manager:
         already_assigned: list[dict] = []
         synced_tracks: list[dict] = []
         for item in items:
+            if item.get("isArchived"):
+                continue
             content = item.get("content") or {}
             content_id = content.get("id")
             number = content.get("number")
             if not content_id or number is None:
                 continue
 
-            item_labels = {
-                (lbl.get("name") or "").strip().lower()
-                for lbl in ((content.get("labels") or {}).get("nodes") or [])
-                if lbl and lbl.get("name")
-            }
             curr_track = ((item.get("trackValue") or {}).get("name") or "").strip()
             item_state = (content.get("state") or "OPEN").upper()
             if (
                 not curr_track
                 and item_state == "OPEN"
-                and "gov:tc-meeting" in item_labels
                 and track_field_id
                 and general_track_opt_id
             ):
@@ -1060,50 +1068,56 @@ class GitHubProjectV2Manager:
             "synced_tracks": synced_tracks,
         }
 
-    def sync_milestoned_items(
+    def sync_project_items(
         self,
         project_id: str,
         org: str = DEFAULT_ORG,
         repo: str = DEFAULT_REPO,
         apply: bool = False,
     ) -> dict[str, list[dict]]:
-        """Adds open Issues and Pull Requests assigned to any milestone in `org/repo` onto `project_id`."""
-        milestoned_nodes: list[dict] = []
-        search_cursor: str | None = None
-        search_query = f"repo:{org}/{repo} is:open milestone:*"
-        while True:
-            search_data = self.graphql(
-                """
-                query($query: String!, $cursor: String) {
-                  search(query: $query, type: ISSUE, first: 100, after: $cursor) {
-                    pageInfo { hasNextPage endCursor }
-                    nodes {
-                      ... on Issue {
-                        id
-                        number
-                        title
-                        milestone { title }
-                      }
-                      ... on PullRequest {
-                        id
-                        number
-                        title
-                        milestone { title }
+        """Adds open Issues and Pull Requests carrying any `area:*` label or milestone in `org/repo` onto `project_id`."""
+        matched_nodes_by_id: dict[str, dict] = {}
+        search_queries = (
+            f"repo:{org}/{repo} is:open {AUTO_ADD_LABEL_FILTER}",
+            f"repo:{org}/{repo} is:open milestone:*",
+        )
+        for search_query in search_queries:
+            search_cursor: str | None = None
+            while True:
+                search_data = self.graphql(
+                    """
+                    query($query: String!, $cursor: String) {
+                      search(query: $query, type: ISSUE, first: 100, after: $cursor) {
+                        pageInfo { hasNextPage endCursor }
+                        nodes {
+                          ... on Issue {
+                            id
+                            number
+                            title
+                            milestone { title }
+                            labels(first: 20) { nodes { name } }
+                          }
+                          ... on PullRequest {
+                            id
+                            number
+                            title
+                            milestone { title }
+                            labels(first: 20) { nodes { name } }
+                          }
+                        }
                       }
                     }
-                  }
-                }
-                """,
-                {"query": search_query, "cursor": search_cursor},
-            )
-            conn = search_data.get("search") or {}
-            for node in conn.get("nodes") or []:
-                if node and node.get("id") and node.get("number") is not None:
-                    milestoned_nodes.append(node)
-            page_info = conn.get("pageInfo") or {}
-            if not page_info.get("hasNextPage"):
-                break
-            search_cursor = page_info.get("endCursor")
+                    """,
+                    {"query": search_query, "cursor": search_cursor},
+                )
+                conn = search_data.get("search") or {}
+                for node in conn.get("nodes") or []:
+                    if node and node.get("id") and node.get("number") is not None:
+                        matched_nodes_by_id.setdefault(node["id"], node)
+                page_info = conn.get("pageInfo") or {}
+                if not page_info.get("hasNextPage"):
+                    break
+                search_cursor = page_info.get("endCursor")
 
         fields: dict[str, str] = {}
         options: dict[str, dict[str, str]] = {}
@@ -1177,11 +1191,16 @@ class GitHubProjectV2Manager:
         triage_opt_id = options.get("Status", {}).get("Triage / Unscheduled")
         general_track_opt_id = options.get("Track", {}).get("General Track")
 
-        for node in milestoned_nodes:
+        for node in matched_nodes_by_id.values():
             content_id = node["id"]
             number = node["number"]
             title = node.get("title") or ""
             ms_title = (node.get("milestone") or {}).get("title") or ""
+            domain_labels = sorted(
+                (lbl.get("name") or "").strip()
+                for lbl in ((node.get("labels") or {}).get("nodes") or [])
+                if lbl and (lbl.get("name") or "").strip().lower() in DOMAIN_LABELS
+            )
             existing = existing_by_id.get(content_id) or existing_by_num.get(number)
             if existing:
                 already_present.append(
@@ -1189,6 +1208,7 @@ class GitHubProjectV2Manager:
                         "number": number,
                         "title": title,
                         "milestone": ms_title,
+                        "labels": domain_labels,
                         "archived": bool(existing.get("isArchived")),
                     }
                 )
@@ -1291,6 +1311,7 @@ class GitHubProjectV2Manager:
                     "number": number,
                     "title": title,
                     "milestone": ms_title,
+                    "labels": domain_labels,
                     "applied": apply,
                 }
             )

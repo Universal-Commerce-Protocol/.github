@@ -32,6 +32,7 @@ if __spec__ is not None:
 sys.modules.setdefault("dtc_pipeline", sys.modules[__name__])
 
 from dtc_pipeline.config import (  # noqa: E402,F401
+    AUTO_ADD_LABEL_FILTER,
     CIRCLE_BACK_MARKER_RE,
     DEFAULT_EXCLUDED_COMPANIES,
     DEFAULT_MAINTAINERS_PATH,
@@ -175,7 +176,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     assignees_p = subparsers.add_parser(
         "sync-agenda-assignees",
-        help="Auto-assign TC movers on Next DTC Agenda and stamp General Track on gov:tc-meeting items.",
+        help="Auto-assign TC movers on Next DTC Agenda and stamp General Track on open items with unset Track.",
     )
     assignees_p.add_argument(
         "--project-id",
@@ -188,29 +189,29 @@ def build_parser() -> argparse.ArgumentParser:
         help="Apply assignee mutations via GraphQL (defaults to dry-run preview).",
     )
 
-    milestoned_p = subparsers.add_parser(
-        "sync-milestoned",
-        help="Auto-add open Issues and Pull Requests assigned to any milestone onto the Project v2 board.",
+    items_p = subparsers.add_parser(
+        "sync-items",
+        help="Auto-add open Issues and Pull Requests carrying any area:* label or release milestone onto the Project v2 board.",
     )
-    milestoned_p.add_argument(
+    items_p.add_argument(
         "--org",
         default=DEFAULT_ORG,
         help="GitHub organization (default: Universal-Commerce-Protocol).",
     )
-    milestoned_p.add_argument(
+    items_p.add_argument(
         "--repo",
         default=DEFAULT_REPO,
         help="GitHub repository (default: ucp).",
     )
-    milestoned_p.add_argument(
+    items_p.add_argument(
         "--project-id",
         default=os.getenv("DTC_PROJECT_ID", ""),
         help="GitHub Project v2 GraphQL node ID (or comma-separated IDs; defaults to DTC_PROJECT_ID env var).",
     )
-    milestoned_p.add_argument(
+    items_p.add_argument(
         "--apply",
         action="store_true",
-        help="Add missing open milestoned items to the Project v2 board (defaults to dry-run preview).",
+        help="Add missing open area-labeled or milestoned items to the Project v2 board (defaults to dry-run preview).",
     )
     return parser
 
@@ -350,14 +351,14 @@ def main(argv: list[str] | None = None) -> int:
                 )
         return 0
 
-    if args.command == "sync-milestoned":
+    if args.command == "sync-items":
         if not project_ids:
             logger.info(
-                "No project ID provided (--project-id or DTC_PROJECT_ID); skipping sync-milestoned."
+                "No project ID provided (--project-id or DTC_PROJECT_ID); skipping sync-items."
             )
             return 0
         for pid in project_ids:
-            res = manager.sync_milestoned_items(
+            res = manager.sync_project_items(
                 pid,
                 org=args.org,
                 repo=args.repo,
@@ -365,12 +366,18 @@ def main(argv: list[str] | None = None) -> int:
             )
             for item in res["added"]:
                 mode = "Added" if args.apply else "[DRY-RUN] Would add"
+                reasons: list[str] = []
+                if item.get("labels"):
+                    reasons.append(f"labels={','.join(item['labels'])}")
+                if item.get("milestone"):
+                    reasons.append(f"milestone='{item['milestone']}'")
+                reason_str = ", ".join(reasons) or "matched"
                 logger.info(
-                    "[%s] %s #%s (milestone='%s'): %s",
+                    "[%s] %s #%s (%s): %s",
                     pid,
                     mode,
                     item["number"],
-                    item["milestone"],
+                    reason_str,
                     item["title"],
                 )
             for item in res.get("synced_tracks", []):
@@ -384,7 +391,7 @@ def main(argv: list[str] | None = None) -> int:
                     item["title"],
                 )
             logger.info(
-                "[%s] Milestoned sync summary (%s/%s): %d added, %d tracks stamped, %d already on board.",
+                "[%s] Item sync summary (%s/%s): %d added, %d tracks stamped, %d already on board.",
                 pid,
                 args.org,
                 args.repo,

@@ -511,15 +511,13 @@ class TestDtcPipeline(unittest.TestCase):
                             "nodes": [
                                 {
                                     "id": "item_1",
+                                    "isArchived": False,
                                     "content": {
                                         "__typename": "PullRequest",
                                         "id": "PR_node_1052",
                                         "number": 1052,
                                         "title": "Cart conversion inputs",
                                         "state": "OPEN",
-                                        "labels": {
-                                            "nodes": [{"name": "gov:tc-meeting"}]
-                                        },
                                         "assignees": {"nodes": []},
                                         "timelineItems": {
                                             "nodes": [
@@ -557,13 +555,13 @@ class TestDtcPipeline(unittest.TestCase):
                                 },
                                 {
                                     "id": "item_2",
+                                    "isArchived": False,
                                     "content": {
                                         "__typename": "Issue",
                                         "id": "I_node_738",
                                         "number": 738,
                                         "title": "Already assigned",
                                         "state": "OPEN",
-                                        "labels": {"nodes": []},
                                         "assignees": {"nodes": [{"login": "gsmith85"}]},
                                     },
                                     "trackValue": {"name": "General Track"},
@@ -579,18 +577,40 @@ class TestDtcPipeline(unittest.TestCase):
                                 },
                                 {
                                     "id": "item_3",
+                                    "isArchived": False,
                                     "content": {
                                         "__typename": "PullRequest",
                                         "id": "PR_node_691",
                                         "number": 691,
                                         "title": "In Triage",
                                         "state": "OPEN",
-                                        "labels": {"nodes": []},
                                         "assignees": {"nodes": []},
                                     },
                                     "trackValue": {"name": "Community Spotlight"},
                                     "statusValue": {
                                         "name": "Triage / Unscheduled",
+                                        "updatedAt": "2026-10-29T10:00:00Z",
+                                        "creator": {
+                                            "__typename": "User",
+                                            "id": "U_damaz91",
+                                            "login": "damaz91",
+                                        },
+                                    },
+                                },
+                                {
+                                    "id": "item_archived",
+                                    "isArchived": True,
+                                    "content": {
+                                        "__typename": "PullRequest",
+                                        "id": "PR_node_500",
+                                        "number": 500,
+                                        "title": "Archived agenda item",
+                                        "state": "OPEN",
+                                        "assignees": {"nodes": []},
+                                    },
+                                    "trackValue": None,
+                                    "statusValue": {
+                                        "name": "Next DTC Agenda",
                                         "updatedAt": "2026-10-29T10:00:00Z",
                                         "creator": {
                                             "__typename": "User",
@@ -670,7 +690,19 @@ class TestDtcPipeline(unittest.TestCase):
                                 "pageInfo": {"hasNextPage": False, "endCursor": None},
                                 "nodes": [
                                     {
+                                        "id": "PVTI_812",
+                                        "isArchived": False,
+                                        "content": {
+                                            "id": "PR_node_812",
+                                            "number": 812,
+                                        },
+                                        "statusVal": {"name": "Triage / Unscheduled"},
+                                        "trackVal": {"name": "General Track"},
+                                        "scoreVal": None,
+                                    },
+                                    {
                                         "id": "PVTI_1052",
+                                        "isArchived": False,
                                         "content": {
                                             "id": "PR_node_1052",
                                             "number": 1052,
@@ -678,7 +710,29 @@ class TestDtcPipeline(unittest.TestCase):
                                         "statusVal": {"name": "Next DTC Agenda"},
                                         "trackVal": {"name": "General Track"},
                                         "scoreVal": {"number": 21},
-                                    }
+                                    },
+                                    {
+                                        "id": "PVTI_1053",
+                                        "isArchived": False,
+                                        "content": {
+                                            "id": "PR_node_1053",
+                                            "number": 1053,
+                                        },
+                                        "statusVal": {"name": "Triage / Unscheduled"},
+                                        "trackVal": {"name": "General Track"},
+                                        "scoreVal": {"number": 55},
+                                    },
+                                    {
+                                        "id": "PVTI_979",
+                                        "isArchived": False,
+                                        "content": {
+                                            "id": "PR_node_979",
+                                            "number": 979,
+                                        },
+                                        "statusVal": {"name": "Next DTC Agenda"},
+                                        "trackVal": {"name": "Community Spotlight"},
+                                        "scoreVal": {"number": 70},
+                                    },
                                 ],
                             },
                         }
@@ -699,7 +753,7 @@ class TestDtcPipeline(unittest.TestCase):
                     }
                 return {}
 
-        cand = dp.ContributionCandidate(
+        new_cand = dp.ContributionCandidate(
             number=811,
             title="feat: add per-seller offer attribution",
             url="https://github.com/Universal-Commerce-Protocol/ucp/pull/811",
@@ -709,15 +763,47 @@ class TestDtcPipeline(unittest.TestCase):
             labels={"gov:needs-tc-review", "area:shopping"},
             node_id="PR_node_811",
         )
-        tc_nominated_cand = dp.ContributionCandidate(
+        triage_auto_added_cand = dp.ContributionCandidate(
+            number=812,
+            title="feat: promote auto-added triage item to spotlight",
+            url="https://github.com/Universal-Commerce-Protocol/ucp/pull/812",
+            is_pr=True,
+            created_at=self.now,
+            author=dp.AuthorMeta(login="extdev", company="Acme"),
+            labels={"gov:needs-tc-review", "area:shopping"},
+            node_id="PR_node_812",
+        )
+        past_triage_cand = dp.ContributionCandidate(
             number=1052,
             title="feat!: clarify cart-to-checkout conversion inputs",
             url="https://github.com/Universal-Commerce-Protocol/ucp/pull/1052",
             is_pr=True,
             created_at=self.now,
             author=dp.AuthorMeta(login="matthutchinson"),
-            labels={"gov:tc-meeting", "gov:needs-tc-review", "area:shopping"},
+            labels={"gov:needs-tc-review", "area:shopping"},
             node_id="PR_node_1052",
+        )
+        milestoned_triage_cand = dp.ContributionCandidate(
+            number=1053,
+            title="feat: milestoned external PR stays General Track",
+            url="https://github.com/Universal-Commerce-Protocol/ucp/pull/1053",
+            is_pr=True,
+            created_at=self.now,
+            author=dp.AuthorMeta(login="extdev2"),
+            labels={"gov:needs-tc-review", "area:shopping"},
+            milestone_title="2026-12-08",
+            node_id="PR_node_1053",
+        )
+        existing_spotlight_cand = dp.ContributionCandidate(
+            number=979,
+            title="feat: already-spotlight item preserves track on agenda",
+            url="https://github.com/Universal-Commerce-Protocol/ucp/pull/979",
+            is_pr=True,
+            created_at=self.now,
+            author=dp.AuthorMeta(login="extdev3"),
+            labels={"gov:needs-tc-review", "area:shopping"},
+            milestone_title="2026-12-08",
+            node_id="PR_node_979",
         )
         score = dp.PriorityScoreBreakdown(
             readiness=40,
@@ -735,17 +821,48 @@ class TestDtcPipeline(unittest.TestCase):
             wait_boost=6,
             cooldown_penalty=30,
         )
+        ms_score = dp.PriorityScoreBreakdown(
+            readiness=40,
+            participant_points=5,
+            reaction_points=0,
+            wait_days=10,
+            wait_boost=10,
+            cooldown_penalty=0,
+        )
+        sl_score = dp.PriorityScoreBreakdown(
+            readiness=40,
+            participant_points=10,
+            reaction_points=0,
+            wait_days=20,
+            wait_boost=20,
+            cooldown_penalty=0,
+        )
         scan_result = {
             "eligible": [
                 (
-                    cand,
+                    new_cand,
                     dp.GateEvaluation(True, True, True, True, ()),
                     score,
                 ),
                 (
-                    tc_nominated_cand,
+                    triage_auto_added_cand,
+                    dp.GateEvaluation(True, True, True, True, ()),
+                    score,
+                ),
+                (
+                    past_triage_cand,
                     dp.GateEvaluation(True, True, True, True, ()),
                     tc_score,
+                ),
+                (
+                    milestoned_triage_cand,
+                    dp.GateEvaluation(True, True, True, True, ()),
+                    ms_score,
+                ),
+                (
+                    existing_spotlight_cand,
+                    dp.GateEvaluation(True, True, True, True, ()),
+                    sl_score,
                 ),
             ]
         }
@@ -755,10 +872,57 @@ class TestDtcPipeline(unittest.TestCase):
             project_ids=["PVT_prod"],
             apply=True,
         )
-        self.assertEqual(len(applied["synced_projects"]), 2)
+        self.assertEqual(len(applied["synced_projects"]), 5)
         self.assertEqual(
-            [m[0] for m in mutations],
-            ["add_item", "update_field", "update_field", "update_field"],
+            mutations,
+            [
+                ("add_item", {"projectId": "PVT_prod", "contentId": "PR_node_811"}),
+                (
+                    "update_field",
+                    {
+                        "projectId": "PVT_prod",
+                        "itemId": "PVTI_811",
+                        "fieldId": "F_status",
+                        "optId": "OPT_triage",
+                    },
+                ),
+                (
+                    "update_field",
+                    {
+                        "projectId": "PVT_prod",
+                        "itemId": "PVTI_811",
+                        "fieldId": "F_track",
+                        "optId": "OPT_cs",
+                    },
+                ),
+                (
+                    "update_field",
+                    {
+                        "projectId": "PVT_prod",
+                        "itemId": "PVTI_811",
+                        "fieldId": "F_score",
+                        "num": 89.0,
+                    },
+                ),
+                (
+                    "update_field",
+                    {
+                        "projectId": "PVT_prod",
+                        "itemId": "PVTI_812",
+                        "fieldId": "F_track",
+                        "optId": "OPT_cs",
+                    },
+                ),
+                (
+                    "update_field",
+                    {
+                        "projectId": "PVT_prod",
+                        "itemId": "PVTI_812",
+                        "fieldId": "F_score",
+                        "num": 89.0,
+                    },
+                ),
+            ],
         )
 
     def test_pending_cla_check_run_is_not_treated_as_passed(self) -> None:
@@ -789,43 +953,84 @@ class TestDtcPipeline(unittest.TestCase):
         self.assertFalse(cla_passed)
         self.assertTrue(ci_passed)
 
-    def test_sync_milestoned_items_adds_missing_and_skips_archived_or_existing(
+    def test_sync_project_items_adds_area_and_milestoned_and_skips_archived_or_existing(
         self,
     ) -> None:
         mutations: list[tuple[str, dict]] = []
+        search_queries: list[str] = []
 
         class StubManager(dp.GitHubProjectV2Manager):
             def graphql(self, query: str, variables: dict | None = None) -> dict:
                 if "search(query: $query" in query:
                     assert variables is not None
-                    self.test_search_query = variables["query"]
+                    q = variables["query"]
+                    search_queries.append(q)
+                    if "milestone:*" in q:
+                        return {
+                            "search": {
+                                "pageInfo": {"hasNextPage": False, "endCursor": None},
+                                "nodes": [
+                                    {
+                                        "id": "PR_1104",
+                                        "number": 1104,
+                                        "title": "New milestoned PR (no area label)",
+                                        "milestone": {"title": "2026-12-08"},
+                                        "labels": {"nodes": []},
+                                    },
+                                    {
+                                        "id": "PR_1105",
+                                        "number": 1105,
+                                        "title": "New PR matching both area and milestone",
+                                        "milestone": {"title": "2026-12-08"},
+                                        "labels": {
+                                            "nodes": [{"name": "area:shopping"}]
+                                        },
+                                    },
+                                    {
+                                        "id": "PR_979",
+                                        "number": 979,
+                                        "title": "Already on board as Spotlight",
+                                        "milestone": {"title": "2026-12-08"},
+                                        "labels": {
+                                            "nodes": [{"name": "area:shopping"}]
+                                        },
+                                    },
+                                    {
+                                        "id": "I_1002",
+                                        "number": 1002,
+                                        "title": "On board with missing Track",
+                                        "milestone": {"title": "2027-03-30"},
+                                        "labels": {
+                                            "nodes": [{"name": "area:payments"}]
+                                        },
+                                    },
+                                    {
+                                        "id": "I_999",
+                                        "number": 999,
+                                        "title": "Archived card",
+                                        "milestone": {"title": "2026-12-08"},
+                                        "labels": {"nodes": [{"name": "area:food"}]},
+                                    },
+                                ],
+                            }
+                        }
                     return {
                         "search": {
                             "pageInfo": {"hasNextPage": False, "endCursor": None},
                             "nodes": [
                                 {
-                                    "id": "PR_1104",
-                                    "number": 1104,
-                                    "title": "New milestoned PR",
+                                    "id": "PR_1105",
+                                    "number": 1105,
+                                    "title": "New PR matching both area and milestone",
                                     "milestone": {"title": "2026-12-08"},
+                                    "labels": {"nodes": [{"name": "area:shopping"}]},
                                 },
                                 {
-                                    "id": "PR_979",
-                                    "number": 979,
-                                    "title": "Already on board as Spotlight",
-                                    "milestone": {"title": "2026-12-08"},
-                                },
-                                {
-                                    "id": "I_1002",
-                                    "number": 1002,
-                                    "title": "On board with missing Track",
-                                    "milestone": {"title": "2027-03-30"},
-                                },
-                                {
-                                    "id": "I_999",
-                                    "number": 999,
-                                    "title": "Archived card",
-                                    "milestone": {"title": "2026-12-08"},
+                                    "id": "I_1106",
+                                    "number": 1106,
+                                    "title": "New area-labeled Issue (no milestone)",
+                                    "milestone": None,
+                                    "labels": {"nodes": [{"name": "area:lodging"}]},
                                 },
                             ],
                         }
@@ -892,7 +1097,11 @@ class TestDtcPipeline(unittest.TestCase):
                 if "addProjectV2ItemById" in query:
                     assert variables is not None
                     mutations.append(("add_item", variables))
-                    return {"addProjectV2ItemById": {"item": {"id": "PVTI_1104"}}}
+                    return {
+                        "addProjectV2ItemById": {
+                            "item": {"id": f"PVTI_{variables['contentId']}"}
+                        }
+                    }
                 if "updateProjectV2ItemFieldValue" in query:
                     assert variables is not None
                     mutations.append(("update_field", variables))
@@ -904,17 +1113,20 @@ class TestDtcPipeline(unittest.TestCase):
                 return {}
 
         mgr = StubManager(token="fake")
-        res = mgr.sync_milestoned_items(
+        res = mgr.sync_project_items(
             "PVT_prod",
             org="Universal-Commerce-Protocol",
             repo="ucp",
             apply=True,
         )
         self.assertEqual(
-            mgr.test_search_query,
-            "repo:Universal-Commerce-Protocol/ucp is:open milestone:*",
+            search_queries,
+            [
+                "repo:Universal-Commerce-Protocol/ucp is:open label:area:common,area:food,area:lodging,area:payments,area:shopping",
+                "repo:Universal-Commerce-Protocol/ucp is:open milestone:*",
+            ],
         )
-        self.assertEqual([i["number"] for i in res["added"]], [1104])
+        self.assertEqual([i["number"] for i in res["added"]], [1105, 1106, 1104])
         self.assertEqual([i["number"] for i in res["synced_tracks"]], [1002])
         self.assertEqual(
             [i["number"] for i in res["already_present"]], [979, 1002, 999]
@@ -922,12 +1134,12 @@ class TestDtcPipeline(unittest.TestCase):
         self.assertEqual(
             mutations,
             [
-                ("add_item", {"projectId": "PVT_prod", "contentId": "PR_1104"}),
+                ("add_item", {"projectId": "PVT_prod", "contentId": "PR_1105"}),
                 (
                     "update_field",
                     {
                         "projectId": "PVT_prod",
-                        "itemId": "PVTI_1104",
+                        "itemId": "PVTI_PR_1105",
                         "fieldId": "F_status",
                         "optId": "OPT_triage",
                     },
@@ -936,7 +1148,45 @@ class TestDtcPipeline(unittest.TestCase):
                     "update_field",
                     {
                         "projectId": "PVT_prod",
-                        "itemId": "PVTI_1104",
+                        "itemId": "PVTI_PR_1105",
+                        "fieldId": "F_track",
+                        "optId": "OPT_gt",
+                    },
+                ),
+                ("add_item", {"projectId": "PVT_prod", "contentId": "I_1106"}),
+                (
+                    "update_field",
+                    {
+                        "projectId": "PVT_prod",
+                        "itemId": "PVTI_I_1106",
+                        "fieldId": "F_status",
+                        "optId": "OPT_triage",
+                    },
+                ),
+                (
+                    "update_field",
+                    {
+                        "projectId": "PVT_prod",
+                        "itemId": "PVTI_I_1106",
+                        "fieldId": "F_track",
+                        "optId": "OPT_gt",
+                    },
+                ),
+                ("add_item", {"projectId": "PVT_prod", "contentId": "PR_1104"}),
+                (
+                    "update_field",
+                    {
+                        "projectId": "PVT_prod",
+                        "itemId": "PVTI_PR_1104",
+                        "fieldId": "F_status",
+                        "optId": "OPT_triage",
+                    },
+                ),
+                (
+                    "update_field",
+                    {
+                        "projectId": "PVT_prod",
+                        "itemId": "PVTI_PR_1104",
                         "fieldId": "F_track",
                         "optId": "OPT_gt",
                     },

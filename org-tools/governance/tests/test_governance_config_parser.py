@@ -616,6 +616,35 @@ class TestGovernanceConfigValidator(unittest.TestCase):
             self.assertEqual(file_reqs[0].min_team, Team("governance-council", 4))
             self.assertEqual(file_reqs[0].min_approvals, 2)
 
+    def test_ucp_schema_rules_tool_profile_and_docs_globs(self):
+        """Test ucp-schema-rules.yml matches tool-schema-profile/** and docs/** under infra_and_tooling."""
+        rules_path = (
+            Path(__file__).resolve().parent.parent / "rules" / "ucp-schema-rules.yml"
+        )
+        config = GovernanceConfigParser().parse_file(str(rules_path))
+
+        tooling_reqs = config.get_applicable_requirements(
+            [
+                "docs/COMPILER.md",
+                "tool-schema-profile/README.md",
+                "tool-schema-profile/verify.py",
+                "tool-schema-profile/fixtures/core.json",
+                "src/linter.rs",
+                "tests/tool_schema_profile_test.rs",
+            ]
+        )
+        for filename, file_reqs in tooling_reqs.items():
+            self.assertEqual(
+                len(file_reqs), 1, f"Unexpected requirements for {filename}"
+            )
+            self.assertEqual(file_reqs[0].min_team, Team("devops-maintainers", 1))
+            self.assertEqual(file_reqs[0].min_approvals, 2)
+
+        license_reqs = config.get_applicable_requirements(["LICENSE"])
+        self.assertEqual(len(license_reqs["LICENSE"]), 1)
+        self.assertEqual(license_reqs["LICENSE"][0].team, Team("governance-council", 4))
+        self.assertEqual(license_reqs["LICENSE"][0].min_approvals, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

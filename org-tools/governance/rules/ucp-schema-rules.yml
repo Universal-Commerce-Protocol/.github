@@ -27,9 +27,11 @@ rules:
       - "FAQ.md"
       - "Makefile"
       - "README.md"
+      - "docs/**"
       - "fixtures/**"
       - "src/**"
       - "tests/**"
+      - "tool-schema-profile/**"
     requires:
       # Grants access to devops (L1), maintainers (L2), tech councils (L3),
       # and governance-council (L4)

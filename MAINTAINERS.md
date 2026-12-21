@@ -144,6 +144,72 @@ design of the protocol for Payments Domain.
 
 _\* Standing Governing Council (GC) member participating per [GOVERNANCE.md](GOVERNANCE.md#governing-council-gc) rules._
 
+## Local Services Tech Council
+
+The Local Services Tech Council is responsible for the technical direction
+and overall design of the protocol for Local Services Domain.
+
+<!-- cSpell:ignore Aleksandr Khismatulin Amit Handa Appointedd Davletshin -->
+<!-- cSpell:ignore Doyle Guerrero GuruWalk HoneyBook Housecall Jesse Jing -->
+<!-- cSpell:ignore Jobber Lani Li Liam Mandel Nir Paco Ran Shopify -->
+<!-- cSpell:ignore Squarespace Timur Wix Yahalom -->
+
+| Name                  | Company       |
+| :-------------------- | :------------ |
+| Aleksandr Khismatulin | SQUIRE        |
+| Amit Handa\*          | Google        |
+| Jesse Doyle           | Jobber        |
+| Jing Li               | Google        |
+| Lani Young            | Housecall Pro |
+| Lee Richmond          | Shopify       |
+| Liam Anderson         | Appointedd    |
+| Logan Anderson        | Stripe        |
+| Nir Mandel            | HoneyBook     |
+| Paco Guerrero         | GuruWalk      |
+| Ran Yahalom           | Wix           |
+| Steven Dick           | Squarespace   |
+| Timur Davletshin      | Meta          |
+| Open                  | to be elected |
+| Open                  | to be elected |
+| Open                  | to be elected |
+| Open                  | to be elected |
+
+_\* Standing Governing Council (GC) member participating per [GOVERNANCE.md](GOVERNANCE.md#governing-council-gc) rules._
+
+## B2B Procurement Tech Council
+
+The B2B Procurement Tech Council is responsible for the technical direction
+and overall design of the protocol for B2B Procurement Domain.
+
+<!-- cSpell:ignore Amin Amit Anand Ankur Björn Chala commercetools Fatma -->
+<!-- cSpell:ignore Fung Glynn Greenberg Grigorik Handa Hiroki Ilya Jenny -->
+<!-- cSpell:ignore Jing Kollen Li Mario Meyer Nakatani Ori Prateek Procurify -->
+<!-- cSpell:ignore Shopify Shopware Srivastava Stanchak Uccello Vroozi -->
+<!-- cSpell:ignore Wholesail Workday Yu-Shan -->
+
+| Name               | Company             |
+| :----------------- | :------------------ |
+| Amit Handa\*       | Google              |
+| Ankur Anand        | Amazon Business     |
+| Björn Meyer        | Shopware            |
+| Fatma Amin         | Workday             |
+| Hiroki Nakatani    | GMO Payment Gateway |
+| Ilya Grigorik\*    | Shopify             |
+| Jenny Stanchak     | Shopify             |
+| Jing Li            | Google              |
+| Kollen Glynn       | SAP                 |
+| Mario Uccello      | Procurify           |
+| Ori Greenberg      | Microsoft           |
+| Prateek Srivastava | commercetools       |
+| Rich Chala         | Vroozi              |
+| Yu-Shan Fung       | Wholesail           |
+| Open               | to be elected       |
+| Open               | to be elected       |
+| Open               | to be elected       |
+| Open               | to be elected       |
+
+_\* Standing Governing Council (GC) member participating per [GOVERNANCE.md](GOVERNANCE.md#governing-council-gc) rules._
+
 ## Governance Council
 
 The Governance Council is responsible for the overall adoption and health of
@@ -165,10 +231,35 @@ sponsored by one or more Domain Tech Councils (DTC), which review and approve
 its artifacts per [GOVERNANCE.md](GOVERNANCE.md#domain-working-groups-dwg).
 
 <!-- cSpell:ignore James Andersen Vinod Kumar Greg Smith Alex Jansen -->
+<!-- cSpell:ignore Amit Handa André Piva Bradley ByteDance Hahn Hashemi -->
+<!-- cSpell:ignore Hogan Kingfisher Libre Magalu Mercado Minh Mohammad Pago -->
+<!-- cSpell:ignore Pascal plc Procópio Shopify Thu TikTok Tomaz Yingzhe -->
+<!-- cSpell:ignore Zalando -->
 
-- **Bulk Product Discovery** | Active | **Sponsoring DTC:** Shopping |
+- **Bulk Product Discovery** | Completed | **Sponsoring DTC:** Shopping |
   Standardize bulk product feeds so businesses can publish, and platforms
   consume, full catalogs at scale | **Chairs:** James Andersen (Meta), Vinod
   Kumar (Meta), Greg Smith (Google), Alex Jansen (Google) |
   [Charter](https://github.com/Universal-Commerce-Protocol/ucp/issues/682) |
   [Participants & minutes](https://github.com/Universal-Commerce-Protocol/meeting-minutes/tree/main/tc/shopping/dwg/bulk-product-discovery#participants)
+- **UCP for APAC** | Active | **Sponsoring DTCs:** Shopping, Payments |
+  Deliver an APAC roadmap readout and prioritized end-to-end shopping and
+  payment enhancement recommendations | **Chairs:** Amit Handa (Google),
+  Mohammad Hashemi (Shopify), Steven Chen (Ant International), Yingzhe Hu
+  (ByteDance / TikTok) |
+  [Charter](https://github.com/Universal-Commerce-Protocol/ucp/issues/1117) |
+  [Minutes](https://github.com/Universal-Commerce-Protocol/meeting-minutes)
+- **UCP for EMEA** | Active | **Sponsoring DTCs:** Shopping, Payments |
+  Deliver an EMEA roadmap readout and prioritized end-to-end shopping and
+  payment enhancement recommendations | **Chairs:** Amit Handa (Google),
+  Bradley Wright (Shopify), Minh Thu Le (Stripe), Emily Lim (Kingfisher
+  plc), Pascal Hahn (Zalando) |
+  [Charter](https://github.com/Universal-Commerce-Protocol/ucp/issues/1118) |
+  [Minutes](https://github.com/Universal-Commerce-Protocol/meeting-minutes)
+- **UCP for LATAM** | Active | **Sponsoring DTCs:** Shopping, Payments |
+  Deliver a LATAM roadmap readout and prioritized end-to-end shopping and
+  payment enhancement recommendations | **Chairs:** Amit Handa (Google),
+  John Hogan (Shopify), André Piva (Mercado Libre / Mercado Pago), Tomaz
+  Procópio (Magalu) |
+  [Charter](https://github.com/Universal-Commerce-Protocol/ucp/issues/1119) |
+  [Minutes](https://github.com/Universal-Commerce-Protocol/meeting-minutes)

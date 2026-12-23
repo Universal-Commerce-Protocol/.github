@@ -117,6 +117,25 @@
   Global Payments, PayPal, Stripe each with 1 vote (total 12 votes).
 - Includes 4 members from any organization, each with 1 vote (total 4 votes).
 
+### Local Services Tech Council (Local Services TC)
+
+- Responsible for building and maintaining core specification for the
+  Local Services domain.
+- Includes 16 members, with 12 members from founding organizations,
+  1 from Appointedd, Google, GuruWalk, HoneyBook, Housecall Pro, Jobber, Meta,
+  Shopify, Squarespace, SQUIRE, Stripe, Wix each with 1 vote (total 12 votes).
+- Includes 4 members from any organization, each with 1 vote (total 4 votes).
+
+### B2B Procurement Tech Council (B2B Procurement TC)
+
+- Responsible for building and maintaining core specification for the
+  B2B Procurement domain.
+- Includes 16 members, with 12 members from founding organizations,
+  1 from Amazon Business, commercetools, GMO Payment Gateway, Google,
+  Microsoft, Procurify, SAP, Shopify, Shopware, Vroozi, Wholesail, Workday
+  each with 1 vote (total 12 votes).
+- Includes 4 members from any organization, each with 1 vote (total 4 votes).
+
 ## Governing Council (GC)
 
 - Responsible for governance, overall health and adoption of the protocol.

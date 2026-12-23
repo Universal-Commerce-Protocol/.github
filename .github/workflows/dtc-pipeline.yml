@@ -1,0 +1,100 @@
+#   Copyright 2026 UCP Authors
+#
+#   Licensed under the Apache License, Version 2.0 (the "License");
+#   you may not use this file except in compliance with the License.
+#   You may obtain a copy of the License at
+#
+#       http://www.apache.org/licenses/LICENSE-2.0
+#
+#   Unless required by applicable law or agreed to in writing, software
+#   distributed under the License is distributed on an "AS IS" BASIS,
+#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+#   See the License for the specific language governing permissions and
+#   limitations under the License.
+
+name: DTC Review Pipeline
+
+on:
+  schedule:
+    # Sync area-labeled/milestoned items, Next DTC Agenda assignees, and General Track every 15 minutes
+    - cron: "*/15 * * * *"
+    # Refresh Community Spotlight scores and pool daily at 06:00 UTC
+    - cron: "0 6 * * *"
+  repository_dispatch:
+    types:
+      - projects_v2_item
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Command to execute (sync-agenda-assignees, sync-items, or scan-spotlight)"
+        required: false
+        type: choice
+        options:
+          - sync-agenda-assignees
+          - sync-items
+          - scan-spotlight
+        default: "sync-agenda-assignees"
+
+permissions: {}
+
+concurrency:
+  group: dtc-pipeline
+  cancel-in-progress: false
+
+jobs:
+  dtc-pipeline:
+    name: Run DTC Pipeline
+    if: github.repository == 'Universal-Commerce-Protocol/.github'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # Check out org-tools/dtc-pipeline scripts
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          python-version: "3.12"
+          enable-cache: "false"
+
+      - name: Generate GitHub App Token
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ucp
+          permission-contents: read
+          permission-issues: write
+          permission-pull-requests: write
+          permission-members: read
+          permission-metadata: read
+          permission-organization-projects: write
+
+      - name: Sync area-labeled and milestoned items to Project
+        if: (github.event_name == 'schedule' && github.event.schedule == '*/15 * * * *') || github.event_name == 'repository_dispatch' || inputs.mode == 'sync-items'
+        env:
+          ORG_TRIAGE_TOKEN: ${{ steps.app-token.outputs.token }}
+          DTC_PROJECT_ID: ${{ vars.DTC_PROJECT_ID }}
+          ORG_NAME: ${{ github.repository_owner }}
+        run: uv run --frozen python org-tools/dtc-pipeline/scripts/dtc_pipeline.py sync-items --org "$ORG_NAME" --repo ucp --apply
+
+      - name: Sync Next DTC Agenda assignees and General Track
+        if: (github.event_name == 'schedule' && github.event.schedule == '*/15 * * * *') || github.event_name == 'repository_dispatch' || inputs.mode == 'sync-agenda-assignees'
+        env:
+          ORG_TRIAGE_TOKEN: ${{ steps.app-token.outputs.token }}
+          DTC_PROJECT_ID: ${{ vars.DTC_PROJECT_ID }}
+        run: uv run --frozen python org-tools/dtc-pipeline/scripts/dtc_pipeline.py sync-agenda-assignees --apply
+
+      - name: Run Community Spotlight scan
+        if: (github.event_name == 'schedule' && github.event.schedule == '0 6 * * *') || inputs.mode == 'scan-spotlight'
+        env:
+          ORG_TRIAGE_TOKEN: ${{ steps.app-token.outputs.token }}
+          DTC_PROJECT_ID: ${{ vars.DTC_PROJECT_ID }}
+          ORG_NAME: ${{ github.repository_owner }}
+        run: uv run --frozen python org-tools/dtc-pipeline/scripts/dtc_pipeline.py scan-spotlight --org "$ORG_NAME" --repo ucp --apply
